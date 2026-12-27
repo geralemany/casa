@@ -18,7 +18,7 @@ const avisCal = () => calError ? `<p class="err">Google Calendar: ${esc(calError
 /* ---- Vistes ---- */
 const V = {
   avui() {
-    const D = hoy, vol = i => !meu || !i.qui || i.qui === 'T' || i.qui === jo;
+    const D = hoy, vol = i => !meu || !i.qui || i.qui === 'T' || i.qui === 'F' || i.qui === jo;
 
     const late = [];
     for (const i of items()) {
@@ -37,16 +37,16 @@ const V = {
   },
   setmana() {
     const ds = [0, 1, 2, 3, 4, 5, 6].map(n => mes(dl, n));
-    const files = [['dinar', 'Dinar'], ['sopar', 'Sopar'], ['cole', nom('A')], ['entreno', 'Workouts'], ['cita', 'Cites'], ['visita', 'Visites'], ['compra', 'Comprar'], ['casa', 'Casa'], ['pendent', 'Pendents']]
+    const files = [['dinar', 'Dinar'], ['sopar', 'Sopar'], ['cole', nom('A')], ['entreno', 'Workouts'], ['cita', 'Cites'], ['compra', 'Comprar'], ['pendent', 'Pendents']]
       .filter(f => filtre === 'tot' || f[0] === filtre || (filtre === 'apats' && (f[0] === 'dinar' || f[0] === 'sopar')) || (filtre === 'fill' && f[0] === 'cole'));
     const cel = (D, k) => {
       if (k === 'dinar' || k === 'sopar') { const h = apatHTML(D, k, 1); return `<button class="${h ? 'e' : 'mes1'}" data-a="apat" data-d="${D}" data-m="${k}" aria-label="${maj(k)} ${DIES[dow(D)]}">${h || '+'}</button>`; }
       let h = '', cat = k;
-      if (k === 'cole') { cat = 'fill'; for (const [c, t] of [['porta', 'Porta'], ['recull', 'Recull']]) { const x = coleText(cole(D, c)); if (x) h += `<button class="e" data-a="cole" data-d="${D}" data-k="${c}">${t} ${x}</button>`; } }
+      if (k === 'cole') { cat = 'fill'; const z = cole(D, 'porta'); if (z && z.tancat) h = `<button class="e" data-a="cole" data-d="${D}" data-k="porta"><span class="mut">Llar tancada: ${esc(z.tancat)}</span></button>`; else for (const [c, t] of [['porta', 'Porta'], ['recull', 'Recull']]) { const x = coleText(cole(D, c)); if (x) h += `<button class="e" data-a="cole" data-d="${D}" data-k="${c}">${t} ${x}</button>`; } }
       h += delDia(D, cat).map(i => `<button class="e${!i.g && esFet(i, D) ? ' ok' : ''}" data-a="${i.g ? 'cita' : 'item'}" data-id="${esc(i.id)}" data-d="${D}" data-h="${esc(i.hora || '')}">${i.hora ? `<time>${esc(i.hora)}</time> ` : ''}${esc(i.titol)} ${quiTag(i.qui)}</button>`).join('');
       return h + (k === 'entreno' ? entrDia(D) : '') + `<button class="mes1" data-a="nou" data-c="${cat}" data-d="${D}" aria-label="Afegir a ${esc(CATS[cat])}, ${DIES[dow(D)]}">+</button>`;
     };
-    const chips = [['tot', 'Tot'], ['apats', 'Àpats'], ['fill', nom('A')], ['entreno', 'Workouts'], ['cita', 'Cites'], ['visita', 'Visites'], ['compra', 'Comprar'], ['casa', 'Casa'], ['pendent', 'Pendents']];
+    const chips = [['tot', 'Tot'], ['apats', 'Àpats'], ['fill', nom('A')], ['entreno', 'Workouts'], ['cita', 'Cites'], ['compra', 'Comprar'], ['pendent', 'Pendents']];
     const fi = ds[6];
     return cap('Setmana', 'Del ' + (dl.slice(5, 7) === fi.slice(5, 7) ? Number(dl.slice(8)) : dm(dl)) + ' al ' + dm(fi),
       `<div class="row"><button class="b" data-a="set" data-n="-7" aria-label="Setmana anterior">Anterior</button><button class="b" data-a="set" data-n="0">Avui</button><button class="b" data-a="set" data-n="7" aria-label="Setmana següent">Següent</button></div>`) + avisCal() +
@@ -84,7 +84,7 @@ const V = {
     return cap('Pendents') + `<div class="chips">${seg.map(s => `<button data-a="segm" data-s="${s[0]}" aria-pressed="${segm === s[0]}">${s[1]}</button>`).join('')}</div>` + h;
   },
   fill() {
-    const ds = [0, 1, 2, 3, 4, 5, 6].map(n => mes(dl, n)), seg = i => i.cat === 'fill' || i.qui === 'A';
+    const ds = [0, 1, 2, 3, 4, 5, 6].map(n => mes(dl, n)), seg = i => i.cat === 'fill' || i.qui === 'A' || i.qui === 'F';
     const prox = [];
     for (let n = 0; n < 7; n++) { const D = mes(dl, n); prox.push(...delDia(D).filter(seg)); }
     const un = items().filter(i => seg(i) && !i.data && !esFet(i)), comp = Object.keys(R).filter(k => k.startsWith('compra/') && R[k].fill && R[k].est === 'cal');
@@ -97,13 +97,13 @@ const V = {
       <div><section class="sec"><h2>Notes</h2><p class="mut" style="margin-bottom:8px">Talles, telèfon de la pediatra, el que cal portar a la llar…</p><textarea id="na" aria-label="Notes">${esc((R['cfg/fill'] || {}).nota || '')}</textarea><p style="margin-top:8px"><button class="b" data-a="nota">Desar les notes</button></p></section></div></div>`;
   },
   ajustos() {
-    const g = gen(), c = R['cfg/cole'] || {}, os = (k, d) => { const v = (c[k] || {})[d] || {}; return `<select id="c-${k}-${d}-q" aria-label="${k} ${DIES[d]}, qui"><option value="">–</option>${['M', 'G', 'V', 'W'].map(q => `<option value="${q}"${v.qui === q ? ' selected' : ''}>${esc(nom(q))}</option>`).join('')}</select><input id="c-${k}-${d}-h" type="time" aria-label="${k} ${DIES[d]}, hora" value="${esc(v.hora || '')}">`; };
+    const g = gen(), c = R['cfg/cole'] || {}, os = (k, d) => { const v = (c[k] || {})[d] || {}; return `<select id="c-${k}-${d}-q" aria-label="${k} ${DIES[d]}, qui"><option value="">–</option>${['M', 'G', 'V', 'W'].map(q => `<option value="${q}"${v.qui === q ? ' selected' : ''}>${esc(nom(q))}</option>`).join('')}</select>`; };
     const altre = jo === 'M' ? 'G' : 'M', link = q => location.origin + location.pathname + '#s=' + ACC.s + '&c=' + ACC.c + '&q=' + q;
     return cap('Ajustos') + `<div class="aj"><section class="sec"><h2>Compartir</h2>${[altre, jo].map(q => `<label for="lk${q}">Enllaç personal per a ${esc(nom(q))}</label><div class="add s" style="margin:0"><input id="lk${q}" readonly value="${esc(link(q))}"><button class="b" data-a="copialk" data-q="${q}">Copiar</button></div>`).join('')}<p class="mut" style="margin-top:8px">Aquests enllaços fan de clau: qui en tingui un pot veure i canviar el pla. No els publiqueu enlloc.</p><button class="b x" data-a="nclau">Anul·lar els enllaços actuals i crear-ne de nous</button></section>
       <section class="sec"><h2>Google Calendar</h2><p style="margin:6px 0">${g.cal ? 'Connectat a <b>' + esc(g.calNom) + '</b>' : 'Sense connectar'}</p><button class="b" data-a="cals">${g.cal ? 'Canviar de calendari' : 'Triar el calendari compartit'}</button><div id="cals"></div></section>
       <form data-f="ajust"><section class="sec"><h2>Noms</h2><div class="g2">${['M', 'G', 'A', 'V', 'W'].map(q => `<div><label for="n-${q}">${{ M: 'Persona M', G: 'Persona G', A: 'Fill', V: 'Avis', W: 'Altres avis' }[q]}</label><input id="n-${q}" value="${esc(nom(q))}"></div>`).join('')}<div><label for="n-prep">Hora de preparar el sopar</label><input id="n-prep" type="time" value="${esc(g.prep || '')}"></div></div></section>
-      <section class="sec"><h2>Portar i recollir, setmana habitual</h2><p class="mut" style="margin:6px 0 10px">S'aplica cada setmana. Un dia concret el pots canviar des de la setmana.</p><div class="ct"><span></span><b style="grid-column:span 2">El porta</b><b style="grid-column:span 2">El recull</b>${[1, 2, 3, 4, 5].map(d => `<b>${maj(DC[d])}</b>${os('porta', d)}${os('recull', d)}`).join('')}</div></section>
-      <section class="sec"><label for="n-bot">Botigues, una per línia</label><textarea id="n-bot">${esc(botigues().join('\n'))}</textarea></section><button class="b p">Desar els ajustos</button></form></div>`;
+      <section class="sec"><h2>Portar i recollir, setmana habitual</h2><p class="mut" style="margin:6px 0 10px">S'aplica cada setmana. Un dia concret, la persona o l'hora es canvien tocant aquell dia.</p><div class="g2" style="margin-bottom:14px"><div><label for="n-hp">Hora d'entrada</label><input id="n-hp" type="time" value="${esc(g.hp || '')}"></div><div><label for="n-hr">Hora de sortida</label><input id="n-hr" type="time" value="${esc(g.hr || '')}"></div></div><div class="ct" style="grid-template-columns:54px 1fr 1fr"><span></span><b>El porta</b><b>El recull</b>${[1, 2, 3, 4, 5].map(d => `<b>${maj(DC[d])}</b>${os('porta', d)}${os('recull', d)}`).join('')}</div></section>
+      <section class="sec"><label for="n-bot">Botigues, una per línia</label><textarea id="n-bot">${esc(botigues().join('\n'))}</textarea></section><button class="b p">Desar els ajustos</button></form>${ajTanca()}${ajCopia()}</div>`;
   }
 };
 const NAV = [['avui', 'Avui'], ['setmana', 'Setmana'], ['compra', 'Compra'], ['pendents', 'Pendents'], ['entrenos', 'Workouts'], ['fill', ''], ['ajustos', 'Ajustos']];
