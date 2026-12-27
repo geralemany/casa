@@ -1,0 +1,17 @@
+name: Icones
+on:
+  push:
+    paths: [icona.py]
+permissions:
+  contents: write
+jobs:
+  icones:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 icona.py
+      - run: |
+          git config user.name casa
+          git config user.email casa@users.noreply.github.com
+          git add icona-192.png icona-512.png
+          git commit -m "Icones" && git push
