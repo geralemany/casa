@@ -17,11 +17,21 @@ function proxims(vol, d = new Date()) {
   }
   return { out, fet };
 }
+/* Una línia discreta: cap de setmana, de divendres a la tarda a diumenge al vespre; després, la frase del dilluns */
+const DITS = { 5: ['Ja és cap de setmana.', 'Per avui, prou.', 'Cap de setmana a tocar.'], 6: ['Dissabte, sense pressa.', 'Bon dissabte.', 'Avui, primer el mar.'], 7: ['Diumenge, que duri.', 'Diumenge lent.', 'Avui, poca cosa i bona companyia.'] };
+function dit(d = new Date()) {
+  const w = d.getDay() || 7, h = d.getHours(), dilluns1 = w === 1 || (w === 7 && h >= 20), l = dilluns1 ? R['cfg/frases'] || [] : w > 5 || (w === 5 && h >= 15) ? DITS[w] : [];
+  const setmana = Math.floor((num(hoy) + 3 + (w === 7 && dilluns1 ? 1 : 0)) / 7);
+  return [l.length ? l[setmana % l.length] : '', !dilluns1 && l.length > 0];
+}
+const ajFrases = () => `<section class="sec"><h2>Frases dels dilluns</h2><p class="mut" style="margin:6px 0 10px">Una per línia. Cada dilluns en surt una a la pàgina d'inici.</p><textarea id="n-fr" aria-label="Frases dels dilluns, una per línia">${esc((R['cfg/frases'] || []).join('\n'))}</textarea><p style="margin-top:8px"><button class="b" data-a="frases">Desar les frases</button></p></section>`;
+A.frases = () => { const v = $('#n-fr').value.split('\n').map(s => s.trim()).filter(Boolean); net(); desa([{ op: 'set', id: 'cfg/frases', v }]); toast('Frases desades'); };
 function recordatori(vol) {
   const { out } = proxims(vol), n = out[0].length + out[1].length;
   const sense = items().filter(i => !i.data && i.cat !== 'entreno' && vol(i) && !esFet(i)).length;
   const bloc = (l, t) => l.length ? `<div><h3>${t}</h3>${l.map(([i, q]) => fila(i, [q, i.cat !== 'cita' && i.cat !== 'pendent' ? CATS[i.cat] : ''].filter(Boolean).join(' · '))).join('')}</div>` : '';
-  return `<section class="prox"><h2>Pròximes 24 hores</h2>${n ? `<div class="cols">${bloc(out[0], 'Avui')}${bloc(out[1], 'Demà')}</div>` : '<p class="mut">Cap cita ni pendent. Tot tranquil.</p>'}${sense ? `<button class="sd" data-a="ves" data-v="pendents">${sense === 1 ? '1 pendent sense data' : sense + ' pendents sense data'}</button>` : ''}</section>`;
+  const x = dit();
+  return `<section class="prox${x[1] ? ' festa' : ''}"><h2>Pròximes 24 hores</h2>${x[0] ? `<p class="dit">${esc(x[0])}</p>` : ''}${n ? `<div class="cols">${bloc(out[0], 'Avui')}${bloc(out[1], 'Demà')}</div>` : '<p class="mut">Cap cita ni pendent. Tot tranquil.</p>'}${sense ? `<button class="sd" data-a="ves" data-v="pendents">${sense === 1 ? '1 pendent sense data' : sense + ' pendents sense data'}</button>` : ''}</section>`;
 }
 function jaFet(vol) {
   const { fet } = proxims(vol);
