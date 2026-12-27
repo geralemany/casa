@@ -29,11 +29,11 @@ const V = {
     const men = m => { const h = apatHTML(D, m); return `<button data-a="apat" data-d="${D}" data-m="${m}"><small>${m === 'dinar' ? 'Dinar' : 'Sopar' + (gen().prep ? ', a preparar a les ' + esc(gen().prep) : '')}</small><strong>${h || '<span class="mut">Per decidir</span>'}</strong></button>`; };
     const ar = (k, t) => `<button data-a="cole" data-d="${D}" data-k="${k}"><small>${t}</small><strong>${coleText(cole(D, k)) || '–'}</strong></button>`;
     const am = m => `<button data-a="apat" data-d="${D}" data-m="${m}"><small>${maj(m)}</small>${esc(apat(D, m).A || 'Per decidir')}</button>`;
-    return cap(maj(DIES[dow(D)]) + ', ' + dm(D), '', `<button class="b" data-a="meu" aria-pressed="${meu}">${meu ? 'Només el meu' : 'De tota la família'}</button><button class="b nomob" data-a="ves" data-v="ajustos">Ajustos</button>`) + avisCal() + recordatori(vol) +
+    return cap(maj(DIES[dow(D)]) + ', ' + dm(D), '', `<button class="b" data-a="meu" aria-pressed="${meu}">${meu ? 'Només el meu' : 'De tota la família'}</button><button class="b nomob" data-a="ves" data-v="ajustos">Ajustos</button>`) + avisCal() + recordatori(vol) + (vespre() ? casaAvui() : '') +
       `<div class="avui"><div><section class="fil"><h2>${esc(nom('A'))}</h2>${am('dinar')}${am('sopar')}${ar('porta', 'El porta')}${ar('recull', 'El recull')}</section><section class="menu">${men('dinar')}${men('sopar')}</section></div>
       <div>${late.length ? `<section class="sec"><h2>Ha quedat pendent</h2>${late.map(i => fila(i, 'Endarrerit, era ' + DIES[dow(i.D)] + ' ' + dm(i.D))).join('')}</section>` : ''}
 
-      ${jaFet(vol)}${entrAvui()}</div></div>`;
+      ${jaFet(vol)}${entrAvui()}${vespre() ? '' : casaAvui()}</div></div>`;
   },
   setmana() {
     const ds = [0, 1, 2, 3, 4, 5, 6].map(n => mes(dl, n));
@@ -103,14 +103,14 @@ const V = {
       <section class="sec"><h2>Google Calendar</h2><p style="margin:6px 0">${g.cal ? 'Connectat a <b>' + esc(g.calNom) + '</b>' : 'Sense connectar'}</p>${g.cal ? '' : '<button class="b" data-a="cals">Triar el calendari compartit</button>'}<div id="cals"></div></section>
       <form data-f="ajust"><section class="sec"><h2>Noms</h2><div class="g2">${['M', 'G', 'A', 'V', 'W'].map(q => `<div><label for="n-${q}">${{ M: 'Persona M', G: 'Persona G', A: 'Fill', V: 'Avis', W: 'Altres avis' }[q]}</label><input id="n-${q}" value="${esc(nom(q))}"></div>`).join('')}<div><label for="n-prep">Hora de preparar el sopar</label><input id="n-prep" type="time" value="${esc(g.prep || '')}"></div></div></section>
       <section class="sec"><h2>Portar i recollir, setmana habitual</h2><p class="mut" style="margin:6px 0 10px">S'aplica cada setmana. Un dia concret, la persona o l'hora es canvien tocant aquell dia.</p><div class="g2" style="margin-bottom:14px"><div><label for="n-hp">Hora d'entrada</label><input id="n-hp" type="time" value="${esc(g.hp || '')}"></div><div><label for="n-hr">Hora de sortida</label><input id="n-hr" type="time" value="${esc(g.hr || '')}"></div></div><div class="ct" style="grid-template-columns:54px 1fr 1fr"><span></span><b>El porta</b><b>El recull</b>${[1, 2, 3, 4, 5].map(d => `<b>${maj(DC[d])}</b>${os('porta', d)}${os('recull', d)}`).join('')}</div></section>
-      <section class="sec"><label for="n-bot">Botigues, una per línia</label><textarea id="n-bot">${esc(botigues().join('\n'))}</textarea></section><button class="b p">Desar els ajustos</button></form>${ajTanca()}${ajFrases()}${ajCopia()}</div>`;
+      <section class="sec"><label for="n-bot">Botigues, una per línia</label><textarea id="n-bot">${esc(botigues().join('\n'))}</textarea></section><button class="b p">Desar els ajustos</button></form>${ajTanca()}${ajFeines()}${ajFrases()}${ajCopia()}</div>`;
   }
 };
-const NAV = [['avui', 'Avui'], ['setmana', 'Setmana'], ['compra', 'Compra'], ['pendents', 'Pendents'], ['entrenos', 'Workouts'], ['fill', ''], ['ajustos', 'Ajustos']];
+const NAV = [['avui', 'Avui'], ['setmana', 'Setmana'], ['compra', 'Compra'], ['pendents', 'Pendents'], ['entrenos', 'Workouts'], ['fill', ''], ['casa', 'Punts'], ['ajustos', 'Ajustos']];
 function pinta() {
   if (!carregat) { if (falla) $('#main').innerHTML = `<h1>No s'ha pogut obrir</h1><p class="err">${esc(falla)}</p><p style="margin-top:16px"><button class="b p" data-a="recarrega">Tornar-ho a provar</button></p>`; return; }
   const n = Object.keys(R).filter(k => k.startsWith('compra/') && R[k].quan === 'set' && R[k].est === 'cal').length;
-  $('#nav').innerHTML = '<b>Casa</b>' + NAV.map(v => `<button data-a="ves" data-v="${v[0]}" class="${v[0] === 'ajustos' ? 'end' : ''}"${vista === v[0] ? ' aria-current="page"' : ''}>${esc(v[1] || nom('A'))}${v[0] === 'compra' && n ? `<i>${n}</i>` : ''}</button>`).join('');
+  $('#nav').innerHTML = '<b>Casa</b>' + NAV.map(v => `<button data-a="ves" data-v="${v[0]}" class="${v[0] === 'ajustos' ? 'end' : v[0] === 'casa' ? 'sm' : ''}"${vista === v[0] ? ' aria-current="page"' : ''}>${esc(v[1] || nom('A'))}${v[0] === 'compra' && n ? `<i>${n}</i>` : ''}</button>`).join('');
   const m = $('#main'), a = document.activeElement, act = a && m.contains(a) ? a.id : '', sel = act && a.selectionStart != null ? [a.selectionStart, a.selectionEnd] : 0;
   const mateixa = m.dataset.v === vista, vals = {}, sc = $$('#main .chips').map(c => c.scrollLeft);
   if (mateixa) $$('#main input,#main textarea,#main select').forEach(e => { if (e.id && e.id !== 'lk' && (e.dataset.toc || e.id === 'cb')) vals[e.id] = e.value; });
@@ -120,7 +120,7 @@ function pinta() {
   if (cl) $('#cals').innerHTML = cl;
   $$('#main .chips').forEach((c, i) => c.scrollLeft = mateixa ? sc[i] || 0 : 0);
   if (act) { const e = document.getElementById(act); if (e) { e.focus({ preventScroll: true }); if (sel) try { e.setSelectionRange(...sel); } catch (x) {} } }
-  $('#mes').hidden = ['ajustos', 'compra', 'entrenos'].includes(vista);
+  $('#mes').hidden = ['ajustos', 'compra', 'entrenos', 'casa'].includes(vista);
   const pl = new Set(R['cfg/plats'] || []); for (const k in R) if (k.startsWith('apat/')) pl.add(R[k].t);
   if ($('#plats').children.length !== pl.size) $('#plats').innerHTML = [...pl].map(p => `<option value="${esc(p)}">`).join('');
 }
