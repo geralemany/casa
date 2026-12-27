@@ -3,7 +3,7 @@ PUNTS = [(.215 + .19 * i, .405) for i in range(4)] + [(.215 + .19 * i, .595) for
 def color(x, y):
     for k, (a, b) in enumerate(PUNTS):
         if (x - a) ** 2 + (y - b) ** 2 < .066 ** 2: return (255, 106, 69) if k == 2 else (255, 255, 255)
-    return (71, 32, 75)
+    return (10, 66, 71)
 for n in (192, 512):
     files = bytearray()
     for j in range(n):
