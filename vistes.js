@@ -19,7 +19,7 @@ const avisCal = () => calError ? `<p class="err">Google Calendar: ${esc(calError
 const V = {
   avui() {
     const D = hoy, vol = i => !meu || !i.qui || i.qui === 'T' || i.qui === jo;
-    const tot = delDia(D).filter(vol), hora = tot.filter(i => i.hora || i.cat === 'cita' || i.cat === 'visita'), altres = tot.filter(i => !hora.includes(i));
+
     const late = [];
     for (const i of items()) {
       if (['entreno', 'visita', 'cita'].includes(i.cat) || !i.data || !vol(i)) continue;
@@ -29,11 +29,11 @@ const V = {
     const men = m => { const h = apatHTML(D, m); return `<button data-a="apat" data-d="${D}" data-m="${m}"><small>${m === 'dinar' ? 'Dinar' : 'Sopar' + (gen().prep ? ', a preparar a les ' + esc(gen().prep) : '')}</small><strong>${h || '<span class="mut">Per decidir</span>'}</strong></button>`; };
     const ar = (k, t) => `<button data-a="cole" data-d="${D}" data-k="${k}"><small>${t}</small><strong>${coleText(cole(D, k)) || '–'}</strong></button>`;
     const am = m => `<button data-a="apat" data-d="${D}" data-m="${m}"><small>${maj(m)}</small>${esc(apat(D, m).A || 'Per decidir')}</button>`;
-    return cap(maj(DIES[dow(D)]) + ', ' + dm(D), '', `<button class="b" data-a="meu" aria-pressed="${meu}">${meu ? 'Només el meu' : 'De tota la família'}</button><button class="b nomob" data-a="ves" data-v="ajustos">Ajustos</button>`) + avisCal() +
-      `<div class="avui"><div><section class="fil"><h2>${esc(nom('A'))}</h2>${ar('porta', 'El porta')}${ar('recull', 'El recull')}${am('dinar')}${am('sopar')}</section><section class="menu">${men('dinar')}${men('sopar')}</section></div>
+    return cap(maj(DIES[dow(D)]) + ', ' + dm(D), '', `<button class="b" data-a="meu" aria-pressed="${meu}">${meu ? 'Només el meu' : 'De tota la família'}</button><button class="b nomob" data-a="ves" data-v="ajustos">Ajustos</button>`) + avisCal() + recordatori(vol) +
+      `<div class="avui"><div><section class="fil"><h2>${esc(nom('A'))}</h2>${am('dinar')}${am('sopar')}${ar('porta', 'El porta')}${ar('recull', 'El recull')}</section><section class="menu">${men('dinar')}${men('sopar')}</section></div>
       <div>${late.length ? `<section class="sec"><h2>Ha quedat pendent</h2>${late.map(i => fila(i, 'Endarrerit, era ' + DIES[dow(i.D)] + ' ' + dm(i.D))).join('')}</section>` : ''}
-      <section class="sec"><h2>Agenda</h2>${hora.map(i => fila(i, i.cat !== 'cita' ? CATS[i.cat] : '')).join('') || '<p class="mut">Res amb hora avui.</p>'}</section>
-      <section class="sec"><h2>Per fer avui</h2>${altres.map(i => fila(i, CATS[i.cat])).join('') || '<p class="mut">Cap tasca per avui.</p>'}</section>${entrAvui()}</div></div>`;
+
+      ${jaFet(vol)}${entrAvui()}</div></div>`;
   },
   setmana() {
     const ds = [0, 1, 2, 3, 4, 5, 6].map(n => mes(dl, n));
@@ -88,13 +88,13 @@ const V = {
     const prox = [];
     for (let n = 0; n < 7; n++) { const D = mes(dl, n); prox.push(...delDia(D).filter(seg)); }
     const un = items().filter(i => seg(i) && !i.data && !esFet(i)), comp = Object.keys(R).filter(k => k.startsWith('compra/') && R[k].fill && R[k].est === 'cal');
-    const b = (D, k, t) => `<button data-a="cole" data-d="${D}" data-k="${k}"><small>${t}</small>${coleText(cole(D, k)) || '–'}</button>`;
+    const b = (D, k, t) => `<button data-a="cole" data-d="${D}" data-k="${k}"><small>${t}</small>${coleText(cole(D, k)) || '–'}</button>`; const menja = (D, m) => `<button data-a="apat" data-d="${D}" data-m="${m}"><small>${maj(m)}</small>${esc(apat(D, m).A || '–')}</button>`; const blocs = (t, f) => `<h2 style="margin-bottom:10px">${t}</h2><div class="cole">${ds.map(D => `<div class="${D === hoy ? 'hui' : ''}"><b>${maj(DC[dow(D)])} ${Number(D.slice(8))}</b>${f(D)}</div>`).join('')}</div>`;
     return cap(esc(nom('A')), 'Setmana del ' + dm(dl), `<div class="row"><button class="b" data-a="set" data-n="-7">Anterior</button><button class="b" data-a="set" data-n="0">Avui</button><button class="b" data-a="set" data-n="7">Següent</button></div>`) +
-      `<h2 style="margin-bottom:10px">Qui el porta i qui el recull</h2><div class="cole">${ds.map(D => `<div class="${D === hoy ? 'hui' : ''}"><b>${maj(DC[dow(D)])} ${Number(D.slice(8))}</b>${b(D, 'porta', 'Porta')}${b(D, 'recull', 'Recull')}</div>`).join('')}</div>
-      <div class="avui"><div><section class="sec"><h2>Què menja</h2>${ds.map(D => `<div class="it no" style="grid-template-columns:44px 1fr 1fr"><b>${maj(DC[dow(D)])}</b>${['dinar', 'sopar'].map(m => `<button class="tx" data-a="apat" data-d="${D}" data-m="${m}"><small>${maj(m)}</small>${esc(apat(D, m).A || '–')}</button>`).join('')}</div>`).join('')}</section></div>
-      <div><section class="sec"><div class="row"><h2 class="sp">Cites i tasques</h2><button class="b" data-a="nou" data-c="fill" data-q="A">Afegir</button></div>${prox.map(i => fila(i, maj(DIES[dow(i.D)]) + ' ' + Number(i.D.slice(8)))).join('') + un.map(i => fila(i, 'Sense data')).join('') || '<p class="mut">Res aquesta setmana.</p>'}</section>
-      ${comp.length ? `<section class="sec"><h2>Li hem de comprar</h2><p>${comp.map(k => esc(R[k].t)).join(', ')}</p></section>` : ''}
-      <section class="sec"><h2>Notes</h2><p class="mut" style="margin-bottom:8px">Talles, telèfon de la pediatra, el que cal portar a la llar…</p><textarea id="na" aria-label="Notes">${esc((R['cfg/fill'] || {}).nota || '')}</textarea><p style="margin-top:8px"><button class="b" data-a="nota">Desar les notes</button></p></section></div></div>`;
+      `${blocs('Què menja', D => menja(D, 'dinar') + menja(D, 'sopar'))}${blocs('Qui el porta i qui el recull', D => b(D, 'porta', 'Porta') + b(D, 'recull', 'Recull'))}
+      <div class="avui"><div>
+      <section class="sec"><div class="row"><h2 class="sp">Cites i tasques</h2><button class="b" data-a="nou" data-c="fill" data-q="A">Afegir</button></div>${prox.map(i => fila(i, maj(DIES[dow(i.D)]) + ' ' + Number(i.D.slice(8)))).join('') + un.map(i => fila(i, 'Sense data')).join('') || '<p class="mut">Res aquesta setmana.</p>'}</section>
+      ${comp.length ? `<section class="sec"><h2>Li hem de comprar</h2><p>${comp.map(k => esc(R[k].t)).join(', ')}</p></section>` : ''}</div>
+      <div><section class="sec"><h2>Notes</h2><p class="mut" style="margin-bottom:8px">Talles, telèfon de la pediatra, el que cal portar a la llar…</p><textarea id="na" aria-label="Notes">${esc((R['cfg/fill'] || {}).nota || '')}</textarea><p style="margin-top:8px"><button class="b" data-a="nota">Desar les notes</button></p></section></div></div>`;
   },
   ajustos() {
     const g = gen(), c = R['cfg/cole'] || {}, os = (k, d) => { const v = (c[k] || {})[d] || {}; return `<select id="c-${k}-${d}-q" aria-label="${k} ${DIES[d]}, qui"><option value="">–</option>${['M', 'G', 'V', 'W'].map(q => `<option value="${q}"${v.qui === q ? ' selected' : ''}>${esc(nom(q))}</option>`).join('')}</select><input id="c-${k}-${d}-h" type="time" aria-label="${k} ${DIES[d]}, hora" value="${esc(v.hora || '')}">`; };
