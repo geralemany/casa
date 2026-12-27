@@ -29,11 +29,11 @@ const V = {
     const men = m => { const h = apatHTML(D, m); return `<button data-a="apat" data-d="${D}" data-m="${m}"><small>${m === 'dinar' ? 'Dinar' : 'Sopar' + (gen().prep ? ', a preparar a les ' + esc(gen().prep) : '')}</small><strong>${h || '<span class="mut">Per decidir</span>'}</strong></button>`; };
     const ar = (k, t) => `<button data-a="cole" data-d="${D}" data-k="${k}"><small>${t}</small><strong>${coleText(cole(D, k)) || '–'}</strong></button>`;
     const am = m => `<button data-a="apat" data-d="${D}" data-m="${m}"><small>${maj(m)}</small>${esc(apat(D, m).A || 'Per decidir')}</button>`;
-    return cap(maj(DIES[dow(D)]) + ', ' + dm(D), '', `<button class="b" data-a="meu" aria-pressed="${meu}">${meu ? 'Només el meu' : 'De tota la família'}</button>`) + avisCal() +
+    return cap(maj(DIES[dow(D)]) + ', ' + dm(D), '', `<button class="b" data-a="meu" aria-pressed="${meu}">${meu ? 'Només el meu' : 'De tota la família'}</button><button class="b nomob" data-a="ves" data-v="ajustos">Ajustos</button>`) + avisCal() +
       `<div class="avui"><div><section class="fil"><h2>${esc(nom('A'))}</h2>${ar('porta', 'El porta')}${ar('recull', 'El recull')}${am('dinar')}${am('sopar')}</section><section class="menu">${men('dinar')}${men('sopar')}</section></div>
       <div>${late.length ? `<section class="sec"><h2>Ha quedat pendent</h2>${late.map(i => fila(i, 'Endarrerit, era ' + DIES[dow(i.D)] + ' ' + dm(i.D))).join('')}</section>` : ''}
       <section class="sec"><h2>Agenda</h2>${hora.map(i => fila(i, i.cat !== 'cita' ? CATS[i.cat] : '')).join('') || '<p class="mut">Res amb hora avui.</p>'}</section>
-      <section class="sec"><h2>Per fer avui</h2>${altres.map(i => fila(i, CATS[i.cat])).join('') || '<p class="mut">Cap tasca per avui.</p>'}</section></div></div>`;
+      <section class="sec"><h2>Per fer avui</h2>${altres.map(i => fila(i, CATS[i.cat])).join('') || '<p class="mut">Cap tasca per avui.</p>'}</section>${entrAvui()}</div></div>`;
   },
   setmana() {
     const ds = [0, 1, 2, 3, 4, 5, 6].map(n => mes(dl, n));
@@ -44,7 +44,7 @@ const V = {
       let h = '', cat = k;
       if (k === 'cole') { cat = 'fill'; for (const [c, t] of [['porta', 'Porta'], ['recull', 'Recull']]) { const x = coleText(cole(D, c)); if (x) h += `<button class="e" data-a="cole" data-d="${D}" data-k="${c}">${t} ${x}</button>`; } }
       h += delDia(D, cat).map(i => `<button class="e${!i.g && esFet(i, D) ? ' ok' : ''}" data-a="${i.g ? 'cita' : 'item'}" data-id="${esc(i.id)}" data-d="${D}" data-h="${esc(i.hora || '')}">${i.hora ? `<time>${esc(i.hora)}</time> ` : ''}${esc(i.titol)} ${quiTag(i.qui)}</button>`).join('');
-      return h + `<button class="mes1" data-a="nou" data-c="${cat}" data-d="${D}" aria-label="Afegir a ${esc(CATS[cat])}, ${DIES[dow(D)]}">+</button>`;
+      return h + (k === 'entreno' ? entrDia(D) : '') + `<button class="mes1" data-a="nou" data-c="${cat}" data-d="${D}" aria-label="Afegir a ${esc(CATS[cat])}, ${DIES[dow(D)]}">+</button>`;
     };
     const chips = [['tot', 'Tot'], ['apats', 'Àpats'], ['fill', nom('A')], ['entreno', 'Entrenos'], ['cita', 'Cites'], ['visita', 'Visites'], ['compra', 'Comprar'], ['casa', 'Casa'], ['pendent', 'Pendents']];
     const fi = ds[6];
@@ -106,7 +106,7 @@ const V = {
       <section class="sec"><label for="n-bot">Botigues, una per línia</label><textarea id="n-bot">${esc(botigues().join('\n'))}</textarea></section><button class="b p">Desar els ajustos</button></form></div>`;
   }
 };
-const NAV = [['avui', 'Avui'], ['setmana', 'Setmana'], ['compra', 'Compra'], ['pendents', 'Pendents'], ['fill', ''], ['ajustos', 'Ajustos']];
+const NAV = [['avui', 'Avui'], ['setmana', 'Setmana'], ['compra', 'Compra'], ['pendents', 'Pendents'], ['entrenos', 'Entrenos'], ['fill', ''], ['ajustos', 'Ajustos']];
 function pinta() {
   if (!carregat) { if (falla) $('#main').innerHTML = `<h1>No s'ha pogut obrir</h1><p class="err">${esc(falla)}</p><p style="margin-top:16px"><button class="b p" data-a="recarrega">Tornar-ho a provar</button></p>`; return; }
   const n = Object.keys(R).filter(k => k.startsWith('compra/') && R[k].quan === 'set' && R[k].est === 'cal').length;
@@ -120,7 +120,7 @@ function pinta() {
   if (cl) $('#cals').innerHTML = cl;
   $$('#main .chips').forEach((c, i) => c.scrollLeft = mateixa ? sc[i] || 0 : 0);
   if (act) { const e = document.getElementById(act); if (e) { e.focus({ preventScroll: true }); if (sel) try { e.setSelectionRange(...sel); } catch (x) {} } }
-  $('#mes').hidden = vista === 'ajustos' || vista === 'compra';
+  $('#mes').hidden = ['ajustos', 'compra', 'entrenos'].includes(vista);
   const pl = new Set(R['cfg/plats'] || []); for (const k in R) if (k.startsWith('apat/')) pl.add(R[k].t);
   if ($('#plats').children.length !== pl.size) $('#plats').innerHTML = [...pl].map(p => `<option value="${esc(p)}">`).join('');
 }
