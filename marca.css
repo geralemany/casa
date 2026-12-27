@@ -1,0 +1,26 @@
+/* Plan for the week: set punts, un per dia. El d'avui, encès. */
+#marca{position:fixed;left:24px;top:24px;z-index:6;color:#fff;pointer-events:none}
+#marca b{display:block;font-size:25px;line-height:.98;font-weight:800;letter-spacing:-.035em}
+.dies{display:flex;gap:6px;margin-top:14px}
+.dies i{width:9px;height:9px;border-radius:50%;background:currentColor;opacity:.32}
+.dies i.ara{background:#ff6a45;opacity:1}
+nav b{visibility:hidden;padding-bottom:62px}
+#est:empty{display:none}
+.w .h.hui::before,.dia.hui h2::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#ff6a45;margin-right:7px;vertical-align:.08em}
+.dia.hui{border-color:var(--line)}
+.fil{border-radius:20px}.w{border-radius:16px}.b,input,select,textarea{border-radius:10px}
+h1{font-size:36px;letter-spacing:-.035em}
+.carrega{display:flex;gap:10px;padding-top:32vh;justify-content:center;color:var(--mut)}
+.carrega i{width:13px;height:13px;border-radius:50%;background:currentColor;animation:dia 1.4s infinite both}
+.carrega i:nth-child(2){animation-delay:.1s}.carrega i:nth-child(3){animation-delay:.2s}.carrega i:nth-child(4){animation-delay:.3s}.carrega i:nth-child(5){animation-delay:.4s}.carrega i:nth-child(6){animation-delay:.5s}.carrega i:nth-child(7){animation-delay:.6s}
+@keyframes dia{0%,60%,100%{opacity:.25}25%{opacity:1;background:#ff6a45}}
+.entrada{min-height:100dvh;margin:-28px;padding:32px 28px;background:#47204b;color:#fff;display:grid;align-content:center;justify-items:start;gap:22px}
+.entrada h1{font-size:clamp(54px,15vw,96px);line-height:1;letter-spacing:-.05em}
+.entrada .dies{gap:12px;margin:0}.entrada .dies i{width:18px;height:18px}
+.entrada form{width:min(420px,100%);margin-top:18px}.entrada input{color:var(--ink);margin:10px 0 12px}
+body:has(.entrada) #app{display:block}body:has(.entrada) main{max-width:none}body:has(.entrada) #marca{display:none}
+@media(max-width:899px){
+#marca{position:static;color:var(--ink);display:flex;align-items:center;gap:14px;padding:16px 16px 0}
+#marca b{font-size:17px;letter-spacing:-.03em}#marca b br{display:none}.dies{gap:5px;margin:0}.dies i{width:7px;height:7px}
+h1{font-size:34px}main{padding-top:16px}.entrada{margin:-16px;padding:32px 24px}#est{top:14px}
+}
