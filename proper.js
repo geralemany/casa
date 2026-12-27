@@ -20,12 +20,12 @@ function proxims(vol, d = new Date()) {
 function recordatori(vol) {
   const { out } = proxims(vol), n = out[0].length + out[1].length;
   const sense = items().filter(i => !i.data && i.cat !== 'entreno' && vol(i) && !esFet(i)).length;
-  const bloc = (l, t) => l.length ? `<div><h3>${t}</h3>${l.map(([i, q]) => fila(i, [q, i.cat !== 'cita' ? CATS[i.cat] : ''].filter(Boolean).join(' · '))).join('')}</div>` : '';
+  const bloc = (l, t) => l.length ? `<div><h3>${t}</h3>${l.map(([i, q]) => fila(i, [q, i.cat !== 'cita' && i.cat !== 'pendent' ? CATS[i.cat] : ''].filter(Boolean).join(' · '))).join('')}</div>` : '';
   return `<section class="prox"><h2>Pròximes 24 hores</h2>${n ? `<div class="cols">${bloc(out[0], 'Avui')}${bloc(out[1], 'Demà')}</div>` : '<p class="mut">Cap cita ni pendent. Tot tranquil.</p>'}${sense ? `<button class="sd" data-a="ves" data-v="pendents">${sense === 1 ? '1 pendent sense data' : sense + ' pendents sense data'}</button>` : ''}</section>`;
 }
 function jaFet(vol) {
   const { fet } = proxims(vol);
-  return fet.length ? `<section class="sec"><h2>Avui, ja fet</h2>${fet.map(i => fila(i, i.cat !== 'cita' ? CATS[i.cat] : '')).join('')}</section>` : '';
+  return fet.length ? `<section class="sec"><h2>Avui, ja fet</h2>${fet.map(i => fila(i, i.cat !== 'cita' && i.cat !== 'pendent' ? CATS[i.cat] : '')).join('')}</section>` : '';
 }
 /* El "d'aquí a…" es posa al dia sol */
 setInterval(() => { if (carregat && vista === 'avui' && !document.hidden && !D_.open) pinta(); }, 60000);
