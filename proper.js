@@ -31,8 +31,24 @@ function recordatori(vol) {
   const sense = items().filter(i => !i.data && i.cat !== 'entreno' && vol(i) && !esFet(i)).length;
   const bloc = (l, t) => l.length ? `<div><h3>${t}</h3>${l.map(([i, q]) => fila(i, [q, i.cat !== 'cita' && i.cat !== 'pendent' ? CATS[i.cat] : ''].filter(Boolean).join(' · '))).join('')}</div>` : '';
   const x = dit();
-  return `<section class="prox${x[1] ? ' festa' : ''}"><h2>Pròximes 24 hores</h2>${x[0] ? `<p class="dit">${esc(x[0])}</p>` : ''}${n ? `<div class="cols">${bloc(out[0], 'Avui')}${bloc(out[1], 'Demà')}</div>` : '<p class="mut">Cap cita ni pendent. Tot tranquil.</p>'}${sense ? `<button class="sd" data-a="ves" data-v="pendents">${sense === 1 ? '1 pendent sense data' : sense + ' pendents sense data'}</button>` : ''}</section>`;
+  return `<section class="prox${x[1] ? ' festa' : ''}"><h2>Pròximes 24 hores</h2>${x[0] ? `<p class="dit">${esc(x[0])}</p>` : ''}${n ? `<div class="cols">${bloc(out[0], 'Avui')}${bloc(out[1], 'Demà')}</div>` : '<p class="mut">Cap cita ni pendent. Tot tranquil.</p>'}${sense ? `<button class="sd" data-a="ves" data-v="pendents">${sense === 1 ? '1 pendent sense data' : sense + ' pendents sense data'}</button>` : ''}</section>${falta()}`;
 }
+/* Apuntar de pressa el que falta: va a la llista de la compra, a la botiga on se sol comprar */
+function falta() {
+  const n = Object.keys(R).filter(k => k.startsWith('compra/') && R[k].quan === 'set' && R[k].est === 'cal').length;
+  return `<form class="add s" data-f="falta"><label for="fl" style="grid-column:1/-1;font-weight:700">Què falta a casa?</label><input id="fl" maxlength="200" placeholder="Xocolata negra 85%" autocomplete="off" enterkeyhint="done"><button class="b">Apuntar</button>${n ? `<button type="button" class="b x" style="grid-column:1/-1;justify-self:start;padding:0" data-a="ves" data-v="compra">Veure la llista (${n})</button>` : ''}</form>`;
+}
+document.addEventListener('submit', e => {
+  if (e.target.dataset.f !== 'falta') return;
+  const noms = [...new Set($('#fl').value.split(/[,\n]/).map(t => t.trim()).filter(Boolean))], tots = Object.keys(R).filter(k => k.startsWith('compra/'));
+  $('#fl').value = ''; net();
+  const igual = t => tots.filter(k => pla(R[k].t) === pla(t)), nous = noms.filter(t => !igual(t).some(k => R[k].est === 'cal'));
+  const l = nous.flatMap(t => { const x = igual(t)[0]; return nousComp(maj(t), x ? R[x].b : onComprar(t), 'set'); });
+  if (l.length) desa(l, 'Apuntat: ' + l.length + ' coses');
+  if (l.length === 1) toast(l[0].v.t + ', a la llista de ' + l[0].v.b, 'Canviar', () => R[l[0].id] && fCompra(l[0].id));
+  if (noms.length && !l.length) toast('Ja és a la llista');
+  $('#fl').focus();
+});
 function jaFet(vol) {
   const { fet } = proxims(vol);
   return fet.length ? `<section class="sec"><h2>Avui, ja fet</h2>${fet.map(i => fila(i, i.cat !== 'cita' && i.cat !== 'pendent' ? CATS[i.cat] : '')).join('')}</section>` : '';
