@@ -41,9 +41,9 @@ function repText(v) {
 let R = {}, cites = [], calError = '', rev = -1, cua = [], enviant = false, canvis = 0, carregat = false, falla = '';
 let vista = 'avui', dl = dilluns(avui()), filtre = 'tot', meu = false, quan = 'set', segm = 'fer', hoy = avui();
 const jo = ACC ? ACC.q : 'G';
-const CATS = { entreno: 'Entrenaments', cita: 'Cites', visita: 'Visites', fill: 'Fill', compra: 'Anar a comprar', casa: 'Casa', pendent: 'Pendents' };
+const CATS = { entreno: 'Workouts', cita: 'Cites', visita: 'Visites', fill: 'Fill', compra: 'Anar a comprar', casa: 'Casa', pendent: 'Pendents' };
 const gen = () => R['cfg/gen'] || { noms: {}, prep: '19:00' };
-const nom = q => q === 'T' ? 'Tots' : (gen().noms || {})[q] || { M: 'M', G: 'G', A: 'Fill', V: 'Avis' }[q] || '';
+const nom = q => q === 'T' ? 'Tots' : (gen().noms || {})[q] || { M: 'M', G: 'G', A: 'Fill', V: 'Avis', W: 'Altres avis' }[q] || '';
 const botigues = () => R['cfg/botigues'] || ['Supermercat'];
 const interval = () => { const t = avui(), a = dl < t ? dl : dilluns(t), b = dl > t ? dl : dilluns(t); return { des: mes(a, -14), fins: mes(b, 20) }; };
 
