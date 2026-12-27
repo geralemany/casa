@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="ca"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Plan for the week</title>
 <meta name="robots" content="noindex">
@@ -8,12 +9,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="The Week">
+<link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="icon" href="icona-192.png">
 <link rel="apple-touch-icon" href="icona-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="estil.css?v=6">
-<link rel="stylesheet" href="marca.css?v=6">
-<link rel="stylesheet" href="entrenos.css?v=6"><link rel="stylesheet" href="proper.css?v=6">
+<link rel="stylesheet" href="estil.css?v=7">
+<link rel="stylesheet" href="marca.css?v=7">
+<link rel="stylesheet" href="entrenos.css?v=7"><link rel="stylesheet" href="proper.css?v=7">
 </head><body>
 <div id="marca"><b>plan for<br> the week</b><div class="dies"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
 <div id="app"><nav id="nav" aria-label="Seccions"></nav><main id="main"><div class="carrega" role="status" aria-label="Carregant el pla de la setmana"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></main></div>
@@ -21,33 +23,9 @@
 <button id="mes" data-a="nou">Afegir</button>
 <div id="toast" role="status" hidden></div>
 <dialog id="dlg"></dialog><datalist id="plats"></datalist>
-<script>
-/* L'enllaç privat porta la clau darrere del #, que no s'envia mai a cap servidor web. */
-const ACC = (() => {
-  const llegeix = t => { const p = new URLSearchParams(String(t).split('#')[1] || ''); return p.get('s') && p.get('c') ? { s: p.get('s'), c: p.get('c'), q: p.get('q') === 'M' ? 'M' : 'G' } : null; };
-  let a = llegeix(location.href);
-  try { a ? localStorage.setItem('casa', JSON.stringify(a)) : a = JSON.parse(localStorage.getItem('casa')); } catch (e) {}
-  if (!a) {
-    document.querySelector('#nav').hidden = document.querySelector('#mes').hidden = true;
-    document.querySelector('#main').innerHTML = '<div class="entrada"><h1>plan for<br>the week</h1><div class="dies"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><form id="entra"><label for="enl">Enganxa aquí el teu enllaç privat per entrar.</label><input id="enl" autocomplete="off"><button class="b p">Entrar</button></form></div>';
-    document.querySelector('#entra').onsubmit = e => { e.preventDefault(); const v = document.querySelector('#enl').value; if (llegeix(v)) { location.hash = v.split('#')[1]; location.reload(); } };
-  }
-  return a;
-})();
-function punts() { const d = (new Date().getDay() + 6) % 7; document.querySelectorAll('.dies').forEach(x => [...x.children].forEach((i, n) => i.classList.toggle('ara', n === d))); }
-punts(); setInterval(punts, 60000);
-function desaAcc() {
-  try { localStorage.setItem('casa', JSON.stringify(ACC)); } catch (e) {}
-  history.replaceState(null, '', '#s=' + ACC.s + '&c=' + ACC.c + '&q=' + ACC.q);
-}
-/* A l'iPhone la icona ha de guardar l'enllaç sencer; a la resta n'hi ha prou amb el manifest. */
-if (!/iPhone|iPad|iPod/.test(navigator.userAgent) && !(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
-  const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.json'; document.head.append(l);
-}
-addEventListener('hashchange', () => { if (/c=/.test(location.hash) && ACC && !location.hash.includes(ACC.c)) location.reload(); });
-</script>
-<script src="dades.js?v=6"></script>
-<script src="vistes.js?v=6"></script>
-<script src="accions.js?v=6"></script>
-<script src="entrenos.js?v=6"></script><script src="proposta.js?v=6"></script><script src="proper.js?v=6"></script><script src="sense.js?v=6"></script>
+<script src="inici.js?v=7"></script>
+<script src="dades.js?v=7"></script>
+<script src="vistes.js?v=7"></script>
+<script src="accions.js?v=7"></script>
+<script src="entrenos.js?v=7"></script><script src="proposta.js?v=7"></script><script src="proper.js?v=7"></script><script src="sense.js?v=7"></script>
 </body></html>
