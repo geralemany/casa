@@ -21,7 +21,7 @@ function fApat(D, m) {
 }
 function fCole(D, k) {
   const c = cole(D, k) || {}, propi = !!R['cole/' + D + '/' + k];
-  obre(`<h2>${k === 'porta' ? 'Qui el porta' : 'Qui el recull'}, ${DIES[dow(D)]} ${Number(D.slice(8))}</h2><label>Qui</label>${ops('qui', [['M', nom('M')], ['G', nom('G')], ['V', nom('V')], ['', 'Ningú']], c.qui || '')}<label for="ch">Hora</label><input id="ch" name="hora" type="time" value="${esc(c.hora || '')}">${peu(propi ? '<button type="button" class="b x" data-a="colehab" data-id="cole/' + D + '/' + k + '">Tornar a l\'habitual</button>' : '')}`,
+  obre(`<h2>${k === 'porta' ? 'Qui el porta' : 'Qui el recull'}, ${DIES[dow(D)]} ${Number(D.slice(8))}</h2><label>Qui</label>${ops('qui', [['M', nom('M')], ['G', nom('G')], ['V', nom('V')], ['W', nom('W')], ['', 'Ningú']], c.qui || '')}<label for="ch">Hora</label><input id="ch" name="hora" type="time" value="${esc(c.hora || '')}">${peu(propi ? '<button type="button" class="b x" data-a="colehab" data-id="cole/' + D + '/' + k + '">Tornar a l\'habitual</button>' : '')}`,
     f => { tanca(); desa([{ op: 'set', id: 'cole/' + D + '/' + k, v: { qui: f.get('qui') || '', hora: f.get('qui') ? f.get('hora') : '' } }]); });
 }
 function fItem(v, D) {
@@ -32,7 +32,7 @@ function fItem(v, D) {
   obre(`<h2>${nou ? 'Afegir' : 'Editar'}</h2>
     <label for="it">Què?</label><input id="it" name="titol" required maxlength="200" autocomplete="off" value="${esc(v.titol || '')}">
     ${v.g ? '<p class="mut" style="margin-top:8px">Aquesta cita és al Google Calendar.' + (v.rec ? ' Es repeteix: els canvis només afecten aquest dia.' : '') + '</p>' : `<label>Apartat</label>${ops('cat', cats, v.cat || 'pendent')}`}
-    <label>Qui?</label>${ops('qui', [['T', 'Tots'], ['M', nom('M')], ['G', nom('G')], ['A', nom('A')], ['V', nom('V')]], v.qui || 'T')}
+    <label>Qui?</label>${ops('qui', [['T', 'Tots'], ['M', nom('M')], ['G', nom('G')], ['A', nom('A')], ['V', nom('V')], ['W', nom('W')]], v.qui || 'T')}
     <div class="g2"><div><label for="id">Dia</label><input id="id" name="data" type="date" value="${esc(v.data || '')}"></div><div><label for="ih">Hora</label><input id="ih" name="hora" type="time" value="${esc(v.hora || '')}"></div></div>
     <div id="fc"><div class="g2"><div><label for="idu">Durada, en minuts</label><input id="idu" name="durada" type="number" min="5" max="10080" value="${v.durada || 60}"></div><div><label for="il">Lloc</label><input id="il" name="lloc" value="${esc(v.lloc || '')}"></div></div></div>
     ${v.g ? '' : `<label for="ir">Es repeteix?</label><select id="ir" name="f">${[['', 'No, només una vegada'], ['d', 'Per dies'], ['s', 'Per setmanes'], ['m', 'Per mesos'], ['a', 'Per anys']].map(o => `<option value="${o[0]}"${(r.f || '') === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('')}</select>
@@ -103,7 +103,7 @@ const A = {
   },
   item: d => { const v = R['item/' + d.id]; if (v) fItem({ id: d.id, ...v }, d.d && v.rep ? d.d : ''); },
   cita: d => { const c = cites.find(c => c.id === d.id && c.data <= d.d && c.fi >= d.d && (!d.h || c.hora === d.h)); if (c) fItem({ ...c, g: 1 }, c.data); },
-  fet: d => { const i = { id: d.id, ...R['item/' + d.id] }, k = fetId(i, d.d); desa([R[k] ? { op: 'del', id: k } : { op: 'set', id: k, v: { q: jo, d: hoy } }], R[k] ? '' : 'Fet: ' + i.titol); },
+  fet: d => { const i = { id: d.id, ...R['item/' + d.id] }, k = fetId(i, d.d); desa([R[k] ? { op: 'del', id: k } : { op: 'set', id: k, v: { q: jo, d: hoy } }, ...lligat(i, d.d, !R[k])], R[k] ? '' : 'Fet: ' + i.titol); },
   salta: d => { const v = clon(R['item/' + d.id]); v.exc = [...(v.exc || []), d.d]; tanca(); desa([{ op: 'set', id: 'item/' + d.id, v }], 'Saltat el ' + dm(d.d)); },
   delitem: d => { const t = R['item/' + d.id].titol; tanca(); desa(borra(d.id), 'Esborrat: ' + t); },
   delcita: () => {
@@ -144,7 +144,7 @@ document.addEventListener('submit', e => {
   if (k === 'pend') { const t = $('#pn').value.trim(); $('#pn').value = ''; net(); if (t) desa([{ op: 'set', id: 'item/' + uid(), v: { cat: 'pendent', titol: t, qui: 'T' } }]); $('#pn').focus(); }
   if (k === 'ajust') {
     const c = { porta: {}, recull: {} }, noms = {}, v = i => document.getElementById(i).value.trim();
-    for (const q of 'MGAV') noms[q] = v('n-' + q) || q;
+    for (const q of 'MGAVW') noms[q] = v('n-' + q) || q;
     for (const p in c) for (let d = 1; d < 6; d++) if (v(`c-${p}-${d}-q`)) c[p][d] = { qui: v(`c-${p}-${d}-q`), hora: v(`c-${p}-${d}-h`) };
     const b = [...new Set(v('n-bot').split('\n').map(s => s.trim()).filter(Boolean))], prep = v('n-prep'); net();
     desa([{ op: 'set', id: 'cfg/gen', v: { ...gen(), noms, prep } }, { op: 'set', id: 'cfg/cole', v: c }, { op: 'set', id: 'cfg/botigues', v: b.length ? b : ['Supermercat'] }]); toast('Ajustos desats');
