@@ -46,13 +46,13 @@ const V = {
       h += delDia(D, cat).map(i => `<button class="e${!i.g && esFet(i, D) ? ' ok' : ''}" data-a="${i.g ? 'cita' : 'item'}" data-id="${esc(i.id)}" data-d="${D}" data-h="${esc(i.hora || '')}">${i.hora ? `<time>${esc(i.hora)}</time> ` : ''}${esc(i.titol)} ${quiTag(i.qui)}</button>`).join('');
       return h + (k === 'entreno' ? entrDia(D) : '') + `<button class="mes1" data-a="nou" data-c="${cat}" data-d="${D}" aria-label="Afegir a ${esc(CATS[cat])}, ${DIES[dow(D)]}">+</button>`;
     };
-    const chips = [['tot', 'Tot'], ['apats', 'Àpats'], ['fill', nom('A')], ['entreno', 'Workouts'], ['cita', 'Cites'], ['compra', 'Comprar'], ['pendent', 'Pendents']];
+    const chips = [['tot', 'Tot'], ['gm', 'Cites i workouts'], ['apats', 'Àpats'], ['fill', nom('A')], ['compra', 'Comprar'], ['pendent', 'Pendents']];
     const fi = ds[6];
     return cap('Setmana', 'Del ' + (dl.slice(5, 7) === fi.slice(5, 7) ? Number(dl.slice(8)) : dm(dl)) + ' al ' + dm(fi),
       `<div class="row"><button class="b" data-a="set" data-n="-7" aria-label="Setmana anterior">Anterior</button><button class="b" data-a="set" data-n="0">Avui</button><button class="b" data-a="set" data-n="7" aria-label="Setmana següent">Següent</button></div>`) + avisCal() +
       `<div class="chips">${chips.map(c => `<button data-a="filtre" data-f="${c[0]}" aria-pressed="${filtre === c[0]}">${esc(c[1])}</button>`).join('')}</div>
-      <div class="w"><div class="h"></div>${ds.map(D => `<div class="h${D === hoy ? ' hui' : ''}">${maj(DIES[dow(D)])} ${Number(D.slice(8))}</div>`).join('')}${files.map(f => `<div class="r">${esc(f[1])}</div>` + ds.map(D => `<div class="c${D === hoy ? ' hui2' : ''}">${cel(D, f[0])}</div>`).join('')).join('')}</div>
-      <div class="dm">${ds.map(D => `<section class="dia${D === hoy ? ' hui' : ''}" id="d${D}"><h2>${maj(DIES[dow(D)])} ${Number(D.slice(8))}</h2>${files.filter(f => filtre !== 'tot' || f[0] === 'dinar' || f[0] === 'sopar' || cel(D, f[0]).includes('class="e')).map(f => `<div class="dl"><span>${esc(f[1])}</span><div>${cel(D, f[0])}</div></div>`).join('')}</section>`).join('')}</div>
+      ${filtre === 'gm' ? agenda(ds) : `<div class="w"><div class="h"></div>${ds.map(D => `<div class="h${D === hoy ? ' hui' : ''}">${maj(DIES[dow(D)])} ${Number(D.slice(8))}</div>`).join('')}${files.map(f => `<div class="r">${esc(f[1])}</div>` + ds.map(D => `<div class="c${D === hoy ? ' hui2' : ''}">${cel(D, f[0])}</div>`).join('')).join('')}</div>
+      <div class="dm">${ds.map(D => `<section class="dia${D === hoy ? ' hui' : ''}" id="d${D}"><h2>${maj(DIES[dow(D)])} ${Number(D.slice(8))}</h2>${files.filter(f => filtre !== 'tot' || f[0] === 'dinar' || f[0] === 'sopar' || cel(D, f[0]).includes('class="e')).map(f => `<div class="dl"><span>${esc(f[1])}</span><div>${cel(D, f[0])}</div></div>`).join('')}</section>`).join('')}</div>`}
       ${filtre === 'tot' || filtre === 'apats' ? `<div class="row" style="margin-top:18px"><button class="b" data-a="proposta" data-s="${dl}">Proposta de compra d'aquests àpats</button><button class="b" data-a="copia">Omplir els àpats buits amb els de la setmana anterior</button></div>` : ''}`;
   },
   compra() {
