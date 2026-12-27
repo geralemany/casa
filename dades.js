@@ -41,14 +41,16 @@ function repText(v) {
 let R = {}, cites = [], calError = '', rev = -1, cua = [], enviant = false, canvis = 0, carregat = false, falla = '';
 let vista = 'avui', dl = dilluns(avui()), filtre = 'tot', meu = false, quan = 'set', segm = 'fer', hoy = avui();
 const jo = ACC ? ACC.q : 'G';
-const CATS = { entreno: 'Workouts', cita: 'Cites', visita: 'Visites', fill: 'Fill', compra: 'Anar a comprar', casa: 'Casa', pendent: 'Pendents' };
+const CATS = { entreno: 'Workouts', cita: 'Cites', fill: 'Fill', compra: 'Anar a comprar', pendent: 'Pendents' }, ALT = { visita: 'cita', casa: 'pendent' };
 const gen = () => R['cfg/gen'] || { noms: {}, prep: '19:00' };
-const nom = q => q === 'T' ? 'Tots' : (gen().noms || {})[q] || { M: 'M', G: 'G', A: 'Fill', V: 'Avis', W: 'Altres avis' }[q] || '';
+const nom = q => q === 'F' ? 'Tots tres' : q === 'T' ? nom('M') + ' i ' + nom('G') : (gen().noms || {})[q] || { M: 'M', G: 'G', A: 'Fill', V: 'Avis', W: 'Altres avis' }[q] || '';
 const botigues = () => R['cfg/botigues'] || ['Supermercat'];
 const interval = () => { const t = avui(), a = dl < t ? dl : dilluns(t), b = dl > t ? dl : dilluns(t); return { des: mes(a, -14), fins: mes(b, 20) }; };
 
 const api = async (accio, d) => {
-  const r = await (await fetch('https:' + '/' + '/script.google.com/macros/s/' + ACC.s + '/exec', { method: 'POST', credentials: 'omit', body: JSON.stringify({ clau: ACC.c, accio, d: d || {} }) })).json();
+  let r;
+  try { r = await (await fetch('https:' + '/' + '/script.google.com/macros/s/' + ACC.s + '/exec', { method: 'POST', credentials: 'omit', signal: AbortSignal.timeout ? AbortSignal.timeout(45000) : undefined, body: JSON.stringify({ clau: ACC.c, accio, d: d || {} }) })).json(); }
+  catch (e) { throw Object.assign(new Error('No hi ha connexió. Torna-ho a provar quan tinguis senyal.'), { xarxa: true }); }
   if ('no' in r) throw new Error(r.no);
   return r.ok;
 };
@@ -56,16 +58,21 @@ function estat(t, mal) { $('#est').textContent = t; $('#est').className = mal ? 
 function aplica(ops) { for (const o of ops) o.op === 'set' ? R[o.id] = clon(o.v) : delete R[o.id]; }
 function desa(ops, desfer) {
   const abans = ops.map(o => R[o.id] === undefined ? { op: 'del', id: o.id } : { op: 'set', id: o.id, v: clon(R[o.id]) });
-  aplica(ops); cua.push(clon(ops)); canvis++; pinta(); envia();
+  aplica(ops); cua.push(clon(ops)); canvis++; guardaCua(); pinta(); envia();
   if (desfer) toast(desfer, 'Desfer', () => desa(abans));
 }
 async function envia() {
   if (enviant || !cua.length) return;
-  enviant = true; estat('Desant…');
+  enviant = true; refus = false; estat('Desant…');
   const lot = [];
   while (cua.length && lot.length + cua[0].length <= 300) lot.push(...cua.shift());
-  try { rev = await api('desa', { ops: lot }); enviant = false; estat(cua.length ? 'Desant…' : 'Desat'); cua.length ? envia() : carrega(true); }
-  catch (e) { enviant = false; cua.unshift(lot); estat('Sense desar', true); toast('No s\'ha pogut desar. ' + (e.message || ''), 'Reintentar', envia, true); }
+  enCurs = lot;
+  try { rev = await api('desa', { ops: lot }); enviant = false; enCurs = null; guardaCua(); estat(cua.length ? 'Desant…' : 'Desat'); cua.length ? envia() : carrega(true); }
+  catch (e) {
+    enviant = false; enCurs = null; cua.unshift(lot);
+    if (e.xarxa) { guardaCua(); senseXarxa(); return; }
+    refus = true; guardaCua(); estat('Sense desar', true); toast('No s\'ha pogut desar. ' + (e.message || ''), 'Reintentar', envia, true);
+  }
 }
 let carregant = false, altre = false;
 async function carrega(callat) {
@@ -74,18 +81,19 @@ async function carrega(callat) {
   if (!callat) estat('Actualitzant…');
   try {
     const t = await api('tot', w);
-    if (c === canvis && !cua.length && !enviant) { R = t.recs; cites = t.cites; calError = t.calError; rev = t.rev; falla = ''; carregat = true; pinta(); estat('Desat'); }
+    if (c === canvis && !cua.length && !enviant) { R = t.recs; cites = t.cites; calError = t.calError; rev = t.rev; falla = ''; copia = t.copia || ''; carregat = true; guardaDades(); pinta(); estat('Desat'); }
     else if (!carregat) altre = true;
-  } catch (e) { falla = e.message || 'Error'; estat('Sense connexió', true); if (!carregat) pinta(); }
+  } catch (e) { falla = e.message || 'Error'; if (e.xarxa) senseXarxa(); else { estat('Sense connexió', true); if (/^Enllaç no/.test(falla)) { oblida(); carregat = false; } } if (!carregat) pinta(); }
   carregant = false;
   if (altre) { altre = false; carrega(true); }
 }
 let darrer = 0;
 async function mira() {
-  if (!ACC || document.hidden || enviant || cua.length) return;
+  if (!ACC || document.hidden || enviant) return;
+  if (cua.length) { if (!refus) envia(); return; }
   if (hoy !== avui()) { hoy = avui(); dl = dilluns(hoy); carrega(true); return; }
   if (Date.now() - darrer > 18e4) { darrer = Date.now(); carrega(true); return; }
-  try { const r = await api('rev'); if (r !== rev || falla) carrega(true); } catch (e) { estat('Sense connexió', true); falla = 'x'; }
+  try { const r = await api('rev'); if (r !== rev || falla) carrega(true); } catch (e) { senseXarxa(); falla = 'x'; }
 }
 if (ACC) setInterval(mira, 25000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) mira(); });
@@ -98,7 +106,7 @@ function toast(t, bt, f, fix) {
 }
 
 /* ---- Consultes ---- */
-const items = () => Object.keys(R).filter(k => k.startsWith('item/')).map(k => ({ id: k.slice(5), ...R[k] }));
+const items = () => Object.keys(R).filter(k => k.startsWith('item/')).map(k => ({ id: k.slice(5), ...R[k], cat: ALT[R[k].cat] || R[k].cat }));
 const fetId = (i, D) => 'fet/' + i.id + '/' + (i.rep ? D : 'u');
 const esFet = (i, D) => !!R[fetId(i, D)];
 const perHora = (a, b) => (a.hora || '99').localeCompare(b.hora || '99') || a.titol.localeCompare(b.titol);
@@ -108,6 +116,6 @@ function delDia(D, cat) {
   return a.sort(perHora);
 }
 const apat = (D, m) => { const o = {}; for (const q of 'TMGA') { const v = R['apat/' + D + '/' + m + '/' + q]; if (v) o[q] = v.t; } return o; };
-const cole = (D, k) => R['cole/' + D + '/' + k] || ((R['cfg/cole'] || {})[k] || {})[dow(D)] || null;
-const coleText = c => !c || !c.qui ? '' : `<span class="q ${c.qui}">${esc(nom(c.qui))}</span>${c.hora ? ' ' + esc(c.hora) : ''}`;
+
+const coleText = c => !c ? '' : c.tancat ? '<span class="mut">Tancada</span>' : !c.qui ? '' : `<span class="q ${c.qui}">${esc(nom(c.qui))}</span>${c.hora ? c.alt ? ` <b class="alt">${esc(c.hora)}</b>` : ' ' + esc(c.hora) : ''}`;
 const quiTag = q => q && q !== 'T' ? `<span class="q ${esc(q)}">${esc(nom(q))}</span>` : '';
