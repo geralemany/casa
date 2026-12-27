@@ -1,8 +1,8 @@
 import struct, zlib
+PUNTS = [(.215 + .19 * i, .405) for i in range(4)] + [(.215 + .19 * i, .595) for i in range(3)]
 def color(x, y):
-    if .455 < x < .545 and .6 < y < .74: return (212, 58, 28)
-    if .3 < x < .7 and .47 < y < .74: return (255, 255, 255)
-    if .24 < y < .5 and abs(x - .5) < (y - .24) * 1.12: return (255, 226, 189)
+    for k, (a, b) in enumerate(PUNTS):
+        if (x - a) ** 2 + (y - b) ** 2 < .066 ** 2: return (255, 106, 69) if k == 2 else (255, 255, 255)
     return (71, 32, 75)
 for n in (192, 512):
     files = bytearray()
